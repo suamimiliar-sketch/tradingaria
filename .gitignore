@@ -1,0 +1,58 @@
+# ── Secrets (NEVER commit these) ──────────────────────────────
+.env
+*.env
+.env.local
+
+# ── Database (contains trade history + paper balance) ─────────
+*.db
+*.sqlite
+*.sqlite3
+aria.db
+
+# ── Logs ──────────────────────────────────────────────────────
+*.log
+aria.log
+
+# ── Python ────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+.venv/
+
+# ── Node ──────────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+
+# ── OS ────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+logs/
+*.bak
+*.bak_*
+*_tmp*.py
+_tmp_*.py
+.claude/
+deploy_b64/
+deploy_cmds/
+deploy_chunk_*.txt
+deploy_commands.*
+echo_cmd_*.txt
+half*.txt
+heredoc_*.txt
+paste_*.txt
+js_chunk_*.txt
+js_exec_*.txt
+jsbatch_*.js
+batch_*.js
+cmd_*.json
+queue_all.js
+upload_to_vps.bat
+vps_chunk_*.txt
+aria_signals.b64
+nul
+=

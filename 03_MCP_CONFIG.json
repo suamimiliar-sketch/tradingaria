@@ -1,0 +1,418 @@
+{
+  "name": "ARIA — AI Crypto Trading Agent",
+  "version": "1.0.0",
+  "description": "Model Context Protocol configuration for ARIA crypto trading system on Antigravity",
+  "schema_version": "mcp-1.0",
+
+  "servers": {
+
+    "market_data": {
+      "name": "Market Data Server",
+      "description": "Real-time dan historical market data dari multiple sources",
+      "type": "http",
+      "baseUrl": "${COINGECKO_BASE_URL}",
+      "auth": {
+        "type": "api_key",
+        "header": "x-cg-demo-api-key",
+        "key": "${COINGECKO_API_KEY}"
+      },
+      "tools": [
+        {
+          "name": "get_market_overview",
+          "description": "Get global crypto market stats: total market cap, BTC dominance, fear & greed",
+          "endpoint": "/global",
+          "method": "GET",
+          "returns": ["total_market_cap", "btc_dominance", "active_cryptocurrencies", "market_cap_change_24h"]
+        },
+        {
+          "name": "get_trending_coins",
+          "description": "Get top trending coins on CoinGecko in last 24 hours",
+          "endpoint": "/search/trending",
+          "method": "GET",
+          "returns": ["coins", "nfts", "categories"]
+        },
+        {
+          "name": "get_coin_price",
+          "description": "Get current price and 24h stats for specific coins",
+          "endpoint": "/simple/price",
+          "method": "GET",
+          "params": {
+            "ids": "${coin_ids}",
+            "vs_currencies": "idr,usd",
+            "include_24hr_change": true,
+            "include_24hr_vol": true,
+            "include_market_cap": true
+          }
+        },
+        {
+          "name": "get_coin_market_chart",
+          "description": "Get historical OHLCV data for technical analysis",
+          "endpoint": "/coins/${coin_id}/market_chart",
+          "method": "GET",
+          "params": {
+            "vs_currency": "idr",
+            "days": "${days}",
+            "interval": "${interval}"
+          }
+        },
+        {
+          "name": "get_coin_details",
+          "description": "Get comprehensive coin data including description, links, social stats",
+          "endpoint": "/coins/${coin_id}",
+          "method": "GET"
+        }
+      ]
+    },
+
+    "social_sentiment": {
+      "name": "Social Sentiment Server",
+      "description": "Social media analytics dan sentiment scoring via LunarCrush",
+      "type": "http",
+      "baseUrl": "${LUNARCRUSH_BASE_URL}",
+      "auth": {
+        "type": "bearer_token",
+        "token": "${LUNARCRUSH_API_KEY}"
+      },
+      "tools": [
+        {
+          "name": "get_coin_social_metrics",
+          "description": "Get comprehensive social metrics: galaxy score, alt rank, social volume, sentiment",
+          "endpoint": "/coins/${coin_id}/v1",
+          "method": "GET",
+          "returns": ["galaxy_score", "alt_rank", "social_volume", "social_dominance", "sentiment", "market_cap", "volume_24h"]
+        },
+        {
+          "name": "get_social_trending",
+          "description": "Get coins sorted by social activity and trending score",
+          "endpoint": "/coins/list/v2",
+          "method": "GET",
+          "params": {
+            "sort": "galaxy_score",
+            "limit": 20
+          }
+        },
+        {
+          "name": "get_topic_sentiment",
+          "description": "Get social sentiment for a specific topic or coin symbol",
+          "endpoint": "/topic/${topic}/v1",
+          "method": "GET"
+        }
+      ]
+    },
+
+    "dex_data": {
+      "name": "DEX Screener Server",
+      "description": "Decentralized exchange data: new tokens, volume spikes, liquidity",
+      "type": "http",
+      "baseUrl": "${DEXSCREENER_BASE_URL}",
+      "auth": {
+        "type": "none"
+      },
+      "tools": [
+        {
+          "name": "search_token",
+          "description": "Search for token by symbol or address across all chains",
+          "endpoint": "/latest/dex/search",
+          "method": "GET",
+          "params": {
+            "q": "${query}"
+          }
+        },
+        {
+          "name": "get_token_by_address",
+          "description": "Get token trading data by contract address",
+          "endpoint": "/latest/dex/tokens/${token_address}",
+          "method": "GET"
+        },
+        {
+          "name": "get_new_token_profiles",
+          "description": "Get recently created/boosted tokens — potential viral candidates",
+          "endpoint": "/token-profiles/latest/v1",
+          "method": "GET"
+        },
+        {
+          "name": "get_pair_data",
+          "description": "Get specific trading pair data from DEX",
+          "endpoint": "/latest/dex/pairs/${chain_id}/${pair_address}",
+          "method": "GET"
+        }
+      ]
+    },
+
+    "exchange_indodax": {
+      "name": "Indodax Exchange Server",
+      "description": "Indonesia exchange — trading execution, balance, history",
+      "type": "http",
+      "baseUrl": "${INDODAX_BASE_URL}",
+      "auth": {
+        "type": "hmac",
+        "method": "POST",
+        "api_key_param": "Key",
+        "api_key": "${INDODAX_API_KEY}",
+        "secret": "${INDODAX_SECRET_KEY}",
+        "signature_param": "Sign",
+        "nonce_param": "nonce",
+        "nonce_type": "timestamp_ms"
+      },
+      "tools": [
+        {
+          "name": "get_account_info",
+          "description": "Get account balance and open orders",
+          "endpoint": "/tapi",
+          "method": "POST",
+          "body": {
+            "method": "getInfo"
+          }
+        },
+        {
+          "name": "get_ticker",
+          "description": "Get current price ticker for a pair",
+          "endpoint": "/api/ticker/${pair}",
+          "method": "GET"
+        },
+        {
+          "name": "get_orderbook",
+          "description": "Get current order book (buy/sell walls) for a pair",
+          "endpoint": "/api/depth/${pair}",
+          "method": "GET"
+        },
+        {
+          "name": "get_recent_trades",
+          "description": "Get recent executed trades for a pair",
+          "endpoint": "/api/trades/${pair}",
+          "method": "GET"
+        },
+        {
+          "name": "place_order",
+          "description": "Place a buy or sell order. REQUIRES human confirmation for amounts above threshold.",
+          "endpoint": "/tapi",
+          "method": "POST",
+          "body": {
+            "method": "trade",
+            "pair": "${pair}",
+            "type": "${order_type}",
+            "price": "${price}",
+            "idr": "${idr_amount}",
+            "coin": "${coin_amount}"
+          },
+          "requires_confirmation": true,
+          "confirmation_threshold_idr": 500000
+        },
+        {
+          "name": "cancel_order",
+          "description": "Cancel an open order",
+          "endpoint": "/tapi",
+          "method": "POST",
+          "body": {
+            "method": "cancelOrder",
+            "pair": "${pair}",
+            "order_id": "${order_id}",
+            "type": "${order_type}"
+          },
+          "requires_confirmation": true
+        },
+        {
+          "name": "get_order_history",
+          "description": "Get completed order history",
+          "endpoint": "/tapi",
+          "method": "POST",
+          "body": {
+            "method": "orderHistory",
+            "pair": "${pair}",
+            "count": "${count}",
+            "from_id": "${from_id}"
+          }
+        },
+        {
+          "name": "get_trade_history",
+          "description": "Get detailed trade history with all fills",
+          "endpoint": "/tapi",
+          "method": "POST",
+          "body": {
+            "method": "tradeHistory",
+            "pair": "${pair}",
+            "count": "${count}"
+          }
+        },
+        {
+          "name": "get_open_orders",
+          "description": "Get all currently open (unfilled) orders",
+          "endpoint": "/tapi",
+          "method": "POST",
+          "body": {
+            "method": "openOrders",
+            "pair": "${pair}"
+          }
+        }
+      ]
+    },
+
+    "rug_detector": {
+      "name": "Token Security Server",
+      "description": "Smart contract security scanning dan rug pull detection",
+      "type": "http",
+      "baseUrl": "${TOKEN_SNIFFER_BASE_URL}",
+      "auth": {
+        "type": "api_key",
+        "param": "apikey",
+        "key": "${TOKEN_SNIFFER_API_KEY}"
+      },
+      "tools": [
+        {
+          "name": "check_token_security",
+          "description": "Scan token contract for rug pull indicators, honeypot, blacklist functions",
+          "endpoint": "/tokens/${chain_id}/${token_address}",
+          "method": "GET",
+          "returns": ["is_honeypot", "is_rug_pull", "score", "buy_tax", "sell_tax", "holder_analysis", "lp_lock_info"]
+        }
+      ]
+    },
+
+    "notifications": {
+      "name": "Telegram Notification Server",
+      "description": "Push notifications to user Telegram for signals, executions, reports",
+      "type": "http",
+      "baseUrl": "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}",
+      "auth": {
+        "type": "path_param",
+        "token": "${TELEGRAM_BOT_TOKEN}"
+      },
+      "tools": [
+        {
+          "name": "send_signal_alert",
+          "description": "Send trading signal alert to user",
+          "endpoint": "/sendMessage",
+          "method": "POST",
+          "body": {
+            "chat_id": "${TELEGRAM_CHAT_ID}",
+            "text": "${message}",
+            "parse_mode": "Markdown"
+          }
+        },
+        {
+          "name": "send_trade_execution",
+          "description": "Notify user when trade is executed",
+          "endpoint": "/sendMessage",
+          "method": "POST"
+        },
+        {
+          "name": "send_daily_report",
+          "description": "Send daily learning report and P&L summary",
+          "endpoint": "/sendMessage",
+          "method": "POST"
+        }
+      ]
+    },
+
+    "ai_analyzer": {
+      "name": "AI Analysis Server",
+      "description": "LLM-powered news and sentiment analysis",
+      "type": "http",
+      "baseUrl": "${AI_PROVIDER_BASE_URL}",
+      "auth": {
+        "type": "bearer_token",
+        "token": "${AI_PROVIDER_API_KEY}"
+      },
+      "provider_options": {
+        "primary": "claude",
+        "model": "claude-sonnet-4-6",
+        "fallback": "openai",
+        "fallback_model": "gpt-4o-mini"
+      },
+      "tools": [
+        {
+          "name": "analyze_news_impact",
+          "description": "Analyze crypto news for market impact and trading signals",
+          "endpoint": "/messages",
+          "method": "POST"
+        },
+        {
+          "name": "analyze_market_condition",
+          "description": "Analyze current market condition and generate trading recommendations",
+          "endpoint": "/messages",
+          "method": "POST"
+        },
+        {
+          "name": "generate_learning_report",
+          "description": "Generate daily learning report from trade history data",
+          "endpoint": "/messages",
+          "method": "POST"
+        }
+      ]
+    },
+
+    "database": {
+      "name": "Database Server",
+      "description": "Persistent storage for trades, signals, learning data",
+      "type": "local",
+      "connection": "${DATABASE_URL}",
+      "tables": [
+        {
+          "name": "trades",
+          "columns": ["id", "timestamp", "pair", "type", "price", "quantity", "total_idr", "fee", "profit_loss", "reason", "confidence_score", "signal_sources", "status"]
+        },
+        {
+          "name": "signals",
+          "columns": ["id", "timestamp", "coin", "signal_type", "confidence", "entry_price", "target_price", "stop_loss", "social_score", "volume_score", "technical_score", "onchain_score", "was_profitable", "actual_outcome"]
+        },
+        {
+          "name": "learning_logs",
+          "columns": ["id", "date", "total_trades", "win_rate", "net_pnl", "best_signal", "worst_signal", "improvements", "parameter_changes"]
+        },
+        {
+          "name": "portfolio_snapshots",
+          "columns": ["id", "timestamp", "total_value_idr", "cash_idr", "invested_idr", "open_positions", "daily_pnl", "total_pnl"]
+        }
+      ]
+    }
+  },
+
+  "workflows": {
+    "market_scan": {
+      "description": "Full market scan — runs every 5 minutes",
+      "schedule": "*/5 * * * *",
+      "steps": [
+        "market_data.get_market_overview",
+        "market_data.get_trending_coins",
+        "social_sentiment.get_social_trending",
+        "dex_data.get_new_token_profiles",
+        "ai_analyzer.analyze_market_condition",
+        "notifications.send_signal_alert (if signal score > 60)"
+      ]
+    },
+    "trade_execution": {
+      "description": "Execute a trade based on confirmed signal",
+      "requires_human_approval_above_idr": 1000000,
+      "steps": [
+        "rug_detector.check_token_security",
+        "exchange_indodax.get_orderbook",
+        "exchange_indodax.place_order",
+        "database.save_trade",
+        "notifications.send_trade_execution"
+      ]
+    },
+    "daily_report": {
+      "description": "Generate and send daily learning report",
+      "schedule": "0 7 * * *",
+      "steps": [
+        "database.get_yesterday_trades",
+        "ai_analyzer.generate_learning_report",
+        "database.save_learning_log",
+        "notifications.send_daily_report"
+      ]
+    }
+  },
+
+  "safety_rules": {
+    "max_position_size_pct": 10,
+    "max_daily_loss_pct": 20,
+    "min_cash_buffer_pct": 40,
+    "stop_loss_pct": 20,
+    "require_rug_check": true,
+    "require_liquidity_minimum_usd": 50000,
+    "block_honeypot": true,
+    "block_top_holder_concentration_above_pct": 50,
+    "auto_stop_trading_on_daily_loss": true,
+    "human_approval_required_above_idr": 1000000
+  }
+}
